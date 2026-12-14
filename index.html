@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<title>Daily Calories & Protein</title>
+<title>Daily Nutrition Tracker</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#26364c;--muted:#9aabc0;--green:#55d6a0;--white:#f4f7fb}
 *{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c30,#080d17);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--white)}
@@ -23,18 +23,22 @@ button{border:0;border-radius:10px;padding:12px 15px;font-weight:700;font-size:1
 </head>
 <body>
 <main>
- <header class="head"><h1>Daily Calories & Protein</h1><p>Enter what you eat. Your totals update automatically and save on this device.</p></header>
+ <header class="head"><h1>Daily Nutrition Tracker</h1><p>Enter what you eat. Calories, protein, carbs and fats update automatically and save on this device.</p></header>
  <div class="summary">
-  <div class="stat"><strong id="calTotal">0</strong><span>TOTAL CALORIES · KCAL</span></div>
-  <div class="stat"><strong id="proteinTotal">0.0 g</strong><span>TOTAL PROTEIN</span></div>
+  <div class="stat"><strong id="calTotal">0</strong><span>CALORIES · KCAL</span></div>
+  <div class="stat"><strong id="proteinTotal">0.0 g</strong><span>PROTEIN</span></div>
+  <div class="stat"><strong id="carbsTotal">0.0 g</strong><span>CARBS</span></div>
+  <div class="stat"><strong id="fatTotal">0.0 g</strong><span>FATS</span></div>
  </div>
  <section class="section"><h2>Food quantities</h2><div id="foodList"></div></section>
  <section class="section">
   <h2>Add your own food</h2>
   <div class="field" style="margin-bottom:9px"><label>Food name</label><input id="customName" placeholder="e.g. Greek yogurt"></div>
   <div class="row">
-   <div class="field"><label>Calories per unit</label><input id="customCal" type="number" min="0" step="any" placeholder="kcal"></div>
+   <div class="field"><label>Calories per unit (kcal)</label><input id="customCal" type="number" min="0" step="any" placeholder="kcal"></div>
    <div class="field"><label>Protein per unit (g)</label><input id="customProtein" type="number" min="0" step="any" placeholder="grams"></div>
+   <div class="field"><label>Carbs per unit (g)</label><input id="customCarbs" type="number" min="0" step="any" placeholder="grams"></div>
+   <div class="field"><label>Fats per unit (g)</label><input id="customFat" type="number" min="0" step="any" placeholder="grams"></div>
   </div>
   <button class="primary" id="addCustom">+ Add food</button>
  </section>
@@ -42,27 +46,47 @@ button{border:0;border-radius:10px;padding:12px 15px;font-weight:700;font-size:1
   <h2>Daily total</h2>
   <div class="totalsline"><span>Calories</span><b id="calBottom">0 kcal</b></div>
   <div class="totalsline"><span>Protein</span><b id="proteinBottom">0.0 g</b></div>
+  <div class="totalsline"><span>Carbs</span><b id="carbsBottom">0.0 g</b></div>
+  <div class="totalsline"><span>Fats</span><b id="fatBottom">0.0 g</b></div>
   <div class="actions"><button class="secondary" id="clearAmounts">Clear quantities</button><button class="secondary" id="resetAll">Reset all</button></div>
  </section>
- <p class="note">Nutrition values are estimates. Grams/ml are entered as shown. Rice, chole, black chana and soya chunks use raw/dry weight. Eggs are entered as pieces; whey as scoops. For packaged foods, use the nutrition label for best accuracy. Your entries are stored locally in this browser on this device.</p>
+ <p class="note">Nutrition values are estimates. Grams/ml are entered as shown. Rice, besan, dals, beans, chana, soya chunks and seeds use raw/dry weight. Potato and vegetables are raw weights; chapati and eggs are entered as pieces. Greek yogurt values assume plain low-fat yogurt. Use your product label for best accuracy. Your entries are stored locally in this browser on this device.</p>
 </main>
 <script>
 const baseFoods=[
- {name:"Oats",unit:"g",cal:3.89,protein:.169,group:"OATS & MILK"},
- {name:"Buffalo milk",unit:"ml",cal:.97,protein:.038,group:"OATS & MILK"},
- {name:"Almonds",unit:"pieces",cal:6.95,protein:.254,group:"NUTS & EXTRAS"},
- {name:"Walnut halves",unit:"halves",cal:13.1,protein:.305,group:"NUTS & EXTRAS"},
- {name:"Honey",unit:"tablespoons",cal:64,protein:0,group:"NUTS & EXTRAS"},
- {name:"Raisins",unit:"pieces",cal:1.5,protein:.015,group:"NUTS & EXTRAS"},
- {name:"Whey isolate",unit:"scoops",cal:110,protein:25,group:"PROTEIN"},
- {name:"Raw rice",unit:"g",cal:3.65,protein:.07,group:"GRAINS & LEGUMES"},
- {name:"Low-fat paneer",unit:"g",cal:1.5,protein:.20,group:"DAIRY & EGGS"},
- {name:"Whole egg",unit:"pieces",cal:72,protein:6.3,group:"DAIRY & EGGS"},
- {name:"Egg white",unit:"pieces",cal:17,protein:3.6,group:"DAIRY & EGGS"},
- {name:"Soya chunks (dry)",unit:"g",cal:3.45,protein:.52,group:"PROTEIN"},
- {name:"Tofu",unit:"g",cal:1.2,protein:.12,group:"DAIRY & EGGS"},
- {name:"Chole (raw)",unit:"g",cal:3.64,protein:.19,group:"GRAINS & LEGUMES"},
- {name:"Black chana (raw)",unit:"g",cal:3.6,protein:.20,group:"GRAINS & LEGUMES"}
+ // Existing foods retained in the same order so previously entered quantities remain attached.
+ {name:"Oats",unit:"g",cal:3.89,protein:.169,carbs:.663,fat:.069,group:"OATS & MILK"},
+ {name:"Buffalo milk",unit:"ml",cal:.97,protein:.038,carbs:.052,fat:.065,group:"OATS & MILK"},
+ {name:"Almonds",unit:"pieces",cal:6.95,protein:.254,carbs:.259,fat:.60,group:"NUTS & EXTRAS"},
+ {name:"Walnut halves",unit:"halves",cal:13.1,protein:.305,carbs:.274,fat:1.30,group:"NUTS & EXTRAS"},
+ {name:"Honey",unit:"tablespoons",cal:64,protein:0,carbs:17.3,fat:0,group:"NUTS & EXTRAS"},
+ {name:"Raisins",unit:"pieces",cal:1.5,protein:.015,carbs:.396,fat:.002,group:"NUTS & EXTRAS"},
+ {name:"Whey isolate",unit:"scoops",cal:110,protein:25,carbs:1,fat:.5,group:"PROTEIN"},
+ {name:"Raw rice",unit:"g",cal:3.65,protein:.07,carbs:.80,fat:.007,group:"GRAINS & LEGUMES"},
+ {name:"Low-fat paneer",unit:"g",cal:1.5,protein:.20,carbs:.03,fat:.06,group:"DAIRY & EGGS"},
+ {name:"Whole egg",unit:"pieces",cal:72,protein:6.3,carbs:.4,fat:4.8,group:"DAIRY & EGGS"},
+ {name:"Egg white",unit:"pieces",cal:17,protein:3.6,carbs:.2,fat:.05,group:"DAIRY & EGGS"},
+ {name:"Soya chunks (dry)",unit:"g",cal:3.45,protein:.52,carbs:.33,fat:.005,group:"PROTEIN"},
+ {name:"Tofu",unit:"g",cal:1.2,protein:.12,carbs:.02,fat:.075,group:"DAIRY & EGGS"},
+ {name:"Chole (raw)",unit:"g",cal:3.64,protein:.19,carbs:.61,fat:.06,group:"GRAINS & LEGUMES"},
+ {name:"Black chana (raw)",unit:"g",cal:3.6,protein:.20,carbs:.60,fat:.055,group:"GRAINS & LEGUMES"},
+ // Added foods
+ {name:"Curd / Dahi",unit:"g",cal:.61,protein:.035,carbs:.047,fat:.033,group:"DAIRY & EGGS"},
+ {name:"Besan (dry)",unit:"g",cal:3.87,protein:.224,carbs:.578,fat:.067,group:"GRAINS & LEGUMES"},
+ {name:"Greek yogurt (plain, low-fat)",unit:"g",cal:.59,protein:.103,carbs:.036,fat:.004,group:"DAIRY & EGGS"},
+ {name:"Cucumber",unit:"g",cal:.15,protein:.007,carbs:.036,fat:.001,group:"FRUITS & VEGETABLES"},
+ {name:"Apple",unit:"g",cal:.52,protein:.003,carbs:.138,fat:.002,group:"FRUITS & VEGETABLES"},
+ {name:"Banana",unit:"g",cal:.89,protein:.011,carbs:.228,fat:.003,group:"FRUITS & VEGETABLES"},
+ {name:"Chapati (medium, no ghee/oil)",unit:"pieces",cal:100,protein:3.1,carbs:18.5,fat:2.5,group:"GRAINS & LEGUMES"},
+ {name:"Potato (raw)",unit:"g",cal:.77,protein:.020,carbs:.175,fat:.001,group:"FRUITS & VEGETABLES"},
+ {name:"Moong dal (raw)",unit:"g",cal:3.47,protein:.238,carbs:.623,fat:.012,group:"VEGETARIAN PROTEIN"},
+ {name:"Masoor dal (raw)",unit:"g",cal:3.52,protein:.246,carbs:.63,fat:.011,group:"VEGETARIAN PROTEIN"},
+ {name:"Rajma (raw)",unit:"g",cal:3.33,protein:.238,carbs:.60,fat:.008,group:"VEGETARIAN PROTEIN"},
+ {name:"Roasted chana",unit:"g",cal:3.69,protein:.22,carbs:.58,fat:.06,group:"VEGETARIAN PROTEIN"},
+ {name:"Peanuts",unit:"g",cal:5.67,protein:.258,carbs:.162,fat:.492,group:"VEGETARIAN PROTEIN"},
+ {name:"Pumpkin seeds",unit:"g",cal:5.59,protein:.30,carbs:.11,fat:.49,group:"VEGETARIAN PROTEIN"},
+ {name:"Edamame (shelled)",unit:"g",cal:1.21,protein:.12,carbs:.09,fat:.052,group:"VEGETARIAN PROTEIN"},
+ {name:"Milk (toned, cow)",unit:"ml",cal:.60,protein:.032,carbs:.048,fat:.03,group:"DAIRY & EGGS"}
 ];
 const KEY="dailyFoodTrackerV1";
 let state={amounts:{},custom:[]};
@@ -77,7 +101,7 @@ function render(){
   const item=document.createElement("div");item.className="food";
   const info=document.createElement("div");info.className="info";
   const b=document.createElement("b");b.textContent=f.name;
-  const small=document.createElement("small");small.textContent=`${f.unit} · ${fmt(f.cal)} kcal / ${fmt(f.protein)} g protein per unit`;
+  const small=document.createElement("small");small.textContent=`${f.unit} · ${fmt(f.cal)} kcal | P ${fmt(f.protein)}g · C ${fmt(f.carbs??0)}g · F ${fmt(f.fat??0)}g per unit`;
   info.append(b,small);
   const input=document.createElement("input");input.type="number";input.min="0";input.step="any";input.inputMode="decimal";input.placeholder="0";input.value=state.amounts[i]??"";input.setAttribute("aria-label",f.name+" quantity");
   input.addEventListener("input",()=>{state.amounts[i]=input.value;save();update()});
@@ -89,14 +113,15 @@ function render(){
 }
 function fmt(n){return Number(n).toFixed(2).replace(/\.?0+$/,"")}
 function update(){
- let c=0,p=0;allFoods().forEach((f,i)=>{const q=Math.max(0,Number(state.amounts[i])||0);c+=q*f.cal;p+=q*f.protein});
- $("calTotal").textContent=Math.round(c).toLocaleString();$("proteinTotal").textContent=p.toFixed(1)+" g";$("calBottom").textContent=Math.round(c).toLocaleString()+" kcal";$("proteinBottom").textContent=p.toFixed(1)+" g";
+ let c=0,p=0,cb=0,ft=0;allFoods().forEach((f,i)=>{const q=Math.max(0,Number(state.amounts[i])||0);c+=q*f.cal;p+=q*f.protein;cb+=q*(f.carbs||0);ft+=q*(f.fat||0)});
+ $("calTotal").textContent=Math.round(c).toLocaleString();$("proteinTotal").textContent=p.toFixed(1)+" g";$("carbsTotal").textContent=cb.toFixed(1)+" g";$("fatTotal").textContent=ft.toFixed(1)+" g";
+ $("calBottom").textContent=Math.round(c).toLocaleString()+" kcal";$("proteinBottom").textContent=p.toFixed(1)+" g";$("carbsBottom").textContent=cb.toFixed(1)+" g";$("fatBottom").textContent=ft.toFixed(1)+" g";
 }
 $("addCustom").onclick=()=>{
- const name=$("customName").value.trim(),cal=$("customCal").value,protein=$("customProtein").value;
- if(!name||cal===""||protein===""||Number(cal)<0||Number(protein)<0)return alert("Enter a food name, calories and protein.");
- state.custom.push({name,unit:"servings",cal:Number(cal),protein:Number(protein),group:"MY FOODS"});
- $("customName").value=$("customCal").value=$("customProtein").value="";save();render();
+ const name=$("customName").value.trim(),cal=$("customCal").value,protein=$("customProtein").value,carbs=$("customCarbs").value,fat=$("customFat").value;
+ if(!name||[cal,protein,carbs,fat].some(v=>v==="")||[cal,protein,carbs,fat].some(v=>Number(v)<0))return alert("Enter a food name and all four nutrition values.");
+ state.custom.push({name,unit:"servings",cal:Number(cal),protein:Number(protein),carbs:Number(carbs),fat:Number(fat),group:"MY FOODS"});
+ $("customName").value=$("customCal").value=$("customProtein").value=$("customCarbs").value=$("customFat").value="";save();render();
 };
 $("clearAmounts").onclick=()=>{if(confirm("Clear all food quantities for a new day?")){state.amounts={};save();render()}};
 $("resetAll").onclick=()=>{if(confirm("Reset quantities and remove custom foods?")){state={amounts:{},custom:[]};save();render()}};
