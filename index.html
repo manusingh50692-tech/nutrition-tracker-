@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>Daily Calories & Protein</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--line:#26364c;--muted:#9aabc0;--green:#55d6a0;--white:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c30,#080d17);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:var(--white)}
+main{max-width:760px;margin:auto;padding:22px 15px 45px}.head{margin-bottom:18px}.head h1{font-size:26px;margin:0 0 5px}.head p{color:var(--muted);margin:0;font-size:14px}
+.summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}.stat,.section,.food{background:var(--panel);border:1px solid var(--line);border-radius:15px}.stat{padding:16px}.stat strong{display:block;font-size:29px;color:var(--green);font-variant-numeric:tabular-nums}.stat span{font-size:12px;color:var(--muted)}
+.section{padding:15px;margin:14px 0}.section h2{font-size:16px;margin:0 0 12px}.food{padding:11px 12px;display:flex;align-items:center;gap:12px;margin:8px 0}.info{flex:1;min-width:0}.info b{display:block;font-size:14px}.info small{color:var(--muted);font-size:11px}.food input{width:100px;background:#0a1321;border:1px solid #34465e;border-radius:9px;color:white;padding:10px;font-size:16px;text-align:right}
+input:focus{outline:2px solid var(--green);border-color:transparent}.group{color:var(--green);font-size:11px;font-weight:700;letter-spacing:.09em;margin:17px 2px 5px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field label{display:block;font-size:12px;color:var(--muted);margin:0 0 5px}.field input{width:100%;padding:11px;background:#0a1321;border:1px solid #34465e;border-radius:9px;color:white;font-size:15px}
+button{border:0;border-radius:10px;padding:12px 15px;font-weight:700;font-size:14px;cursor:pointer}.primary{background:var(--green);color:#062016;width:100%;margin-top:10px}.secondary{background:#26364c;color:white}.actions{display:flex;gap:9px;margin-top:12px}.actions button{flex:1}.note{font-size:12px;line-height:1.5;color:var(--muted)}.totalsline{display:flex;justify-content:space-between;align-items:center;margin-top:8px}.totalsline b{font-size:18px;color:var(--green)}
+@media(max-width:390px){.food input{width:82px}.head h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+ <header class="head"><h1>Daily Calories & Protein</h1><p>Enter what you eat. Your totals update automatically and save on this device.</p></header>
+ <div class="summary">
+  <div class="stat"><strong id="calTotal">0</strong><span>TOTAL CALORIES · KCAL</span></div>
+  <div class="stat"><strong id="proteinTotal">0.0 g</strong><span>TOTAL PROTEIN</span></div>
+ </div>
+ <section class="section"><h2>Food quantities</h2><div id="foodList"></div></section>
+ <section class="section">
+  <h2>Add your own food</h2>
+  <div class="field" style="margin-bottom:9px"><label>Food name</label><input id="customName" placeholder="e.g. Greek yogurt"></div>
+  <div class="row">
+   <div class="field"><label>Calories per unit</label><input id="customCal" type="number" min="0" step="any" placeholder="kcal"></div>
+   <div class="field"><label>Protein per unit (g)</label><input id="customProtein" type="number" min="0" step="any" placeholder="grams"></div>
+  </div>
+  <button class="primary" id="addCustom">+ Add food</button>
+ </section>
+ <section class="section">
+  <h2>Daily total</h2>
+  <div class="totalsline"><span>Calories</span><b id="calBottom">0 kcal</b></div>
+  <div class="totalsline"><span>Protein</span><b id="proteinBottom">0.0 g</b></div>
+  <div class="actions"><button class="secondary" id="clearAmounts">Clear quantities</button><button class="secondary" id="resetAll">Reset all</button></div>
+ </section>
+ <p class="note">Nutrition values are estimates. Grams/ml are entered as shown. Rice, chole, black chana and soya chunks use raw/dry weight. Eggs are entered as pieces; whey as scoops. For packaged foods, use the nutrition label for best accuracy. Your entries are stored locally in this browser on this device.</p>
+</main>
+<script>
+const baseFoods=[
+ {name:"Oats",unit:"g",cal:3.89,protein:.169,group:"OATS & MILK"},
+ {name:"Buffalo milk",unit:"ml",cal:.97,protein:.038,group:"OATS & MILK"},
+ {name:"Almonds",unit:"pieces",cal:6.95,protein:.254,group:"NUTS & EXTRAS"},
+ {name:"Walnut halves",unit:"halves",cal:13.1,protein:.305,group:"NUTS & EXTRAS"},
+ {name:"Honey",unit:"tablespoons",cal:64,protein:0,group:"NUTS & EXTRAS"},
+ {name:"Raisins",unit:"pieces",cal:1.5,protein:.015,group:"NUTS & EXTRAS"},
+ {name:"Whey isolate",unit:"scoops",cal:110,protein:25,group:"PROTEIN"},
+ {name:"Raw rice",unit:"g",cal:3.65,protein:.07,group:"GRAINS & LEGUMES"},
+ {name:"Low-fat paneer",unit:"g",cal:1.5,protein:.20,group:"DAIRY & EGGS"},
+ {name:"Whole egg",unit:"pieces",cal:72,protein:6.3,group:"DAIRY & EGGS"},
+ {name:"Egg white",unit:"pieces",cal:17,protein:3.6,group:"DAIRY & EGGS"},
+ {name:"Soya chunks (dry)",unit:"g",cal:3.45,protein:.52,group:"PROTEIN"},
+ {name:"Tofu",unit:"g",cal:1.2,protein:.12,group:"DAIRY & EGGS"},
+ {name:"Chole (raw)",unit:"g",cal:3.64,protein:.19,group:"GRAINS & LEGUMES"},
+ {name:"Black chana (raw)",unit:"g",cal:3.6,protein:.20,group:"GRAINS & LEGUMES"}
+];
+const KEY="dailyFoodTrackerV1";
+let state={amounts:{},custom:[]};
+try{state={...state,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
+const $=id=>document.getElementById(id);
+const allFoods=()=>[...baseFoods,...state.custom];
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function render(){
+ const list=$("foodList");list.innerHTML="";let last="";
+ allFoods().forEach((f,i)=>{
+  if(f.group!==last){last=f.group;const g=document.createElement("div");g.className="group";g.textContent=last;list.append(g)}
+  const item=document.createElement("div");item.className="food";
+  const info=document.createElement("div");info.className="info";
+  const b=document.createElement("b");b.textContent=f.name;
+  const small=document.createElement("small");small.textContent=`${f.unit} · ${fmt(f.cal)} kcal / ${fmt(f.protein)} g protein per unit`;
+  info.append(b,small);
+  const input=document.createElement("input");input.type="number";input.min="0";input.step="any";input.inputMode="decimal";input.placeholder="0";input.value=state.amounts[i]??"";input.setAttribute("aria-label",f.name+" quantity");
+  input.addEventListener("input",()=>{state.amounts[i]=input.value;save();update()});
+  item.append(info,input);
+  if(i>=baseFoods.length){const del=document.createElement("button");del.className="secondary";del.textContent="×";del.title="Remove food";del.onclick=()=>{state.custom.splice(i-baseFoods.length,1);const next={};Object.entries(state.amounts).forEach(([k,v])=>{let n=Number(k);if(n<i)next[n]=v;else if(n>i)next[n-1]=v});state.amounts=next;save();render()};item.append(del)}
+  list.append(item);
+ });
+ update();
+}
+function fmt(n){return Number(n).toFixed(2).replace(/\.?0+$/,"")}
+function update(){
+ let c=0,p=0;allFoods().forEach((f,i)=>{const q=Math.max(0,Number(state.amounts[i])||0);c+=q*f.cal;p+=q*f.protein});
+ $("calTotal").textContent=Math.round(c).toLocaleString();$("proteinTotal").textContent=p.toFixed(1)+" g";$("calBottom").textContent=Math.round(c).toLocaleString()+" kcal";$("proteinBottom").textContent=p.toFixed(1)+" g";
+}
+$("addCustom").onclick=()=>{
+ const name=$("customName").value.trim(),cal=$("customCal").value,protein=$("customProtein").value;
+ if(!name||cal===""||protein===""||Number(cal)<0||Number(protein)<0)return alert("Enter a food name, calories and protein.");
+ state.custom.push({name,unit:"servings",cal:Number(cal),protein:Number(protein),group:"MY FOODS"});
+ $("customName").value=$("customCal").value=$("customProtein").value="";save();render();
+};
+$("clearAmounts").onclick=()=>{if(confirm("Clear all food quantities for a new day?")){state.amounts={};save();render()}};
+$("resetAll").onclick=()=>{if(confirm("Reset quantities and remove custom foods?")){state={amounts:{},custom:[]};save();render()}};
+render();
+</script>
+<script>if ("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(()=>{}));</script>
+</body></html>
